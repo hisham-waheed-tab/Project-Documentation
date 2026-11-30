@@ -37,9 +37,11 @@
 
 ### 1.2 الإجازات والمستحقات
 
+**قاعدة اللقطة:** التصفية المحفوظة تعرض رصيد الإجازة كما كان وقت الحساب (`vacationdaysused` + `vacationaccrued`؛ الإجمالي = مجموعهما). لا يُعاد قراءة `VacEmpBalance` الحي إلا عند الضغط على «حساب التصفية».
+
 | الحقل على الشاشة (فورم) | الخدمة + المسار | الحقل الراجع / المصدر | متى يُنادى |
 |---|---|---|---|
-| إجمالي الإجازات / المستخدمة / الرصيد المتبقي (`vacationtotalaccrued` `vacationdaysused` `vacationaccrued`) | `GET {HR}EOServiceTrxH/CalcVacValue?employeeid=&eostypeid=&eosdate=` ← `CalcVacValue` | `currentbalance` = المتاح (`Credit − Debit`)؛ `consumedbefore`. **`vacationtotalaccrued` و`vacationdaysused` لا يُحفظان على الرأس** | «حساب التصفية» (`getCalcVacValue`). عند فتح تعديل لنوع إجازة: `refreshVacBalanceView` يحدّث المستخدمة/الإجمالي فقط ويبقي `vacationaccrued` و`vacationallowvalue` المحفوظين |
+| إجمالي الإجازات / المستخدمة / الرصيد المتبقي (`vacationtotalaccrued` `vacationdaysused` `vacationaccrued`) | عند الفتح: من الرأس المحفوظ فقط. عند «حساب التصفية»: `GET {HR}EOServiceTrxH/CalcVacValue?employeeid=&eostypeid=&eosdate=` ← `CalcVacValue` | `vacationdaysused` يُحفظ على الرأس. `vacationaccrued` = المتبقي (`Credit`). الإجمالي = المستخدمة + المتبقي (فرونت فقط). الصفوف القديمة (`vacationdaysused` فارغ) تُعرض المستخدمة = 0 | فتح التعديل/العرض: لقطة الحركة فقط — **لا** `CalcVacValue`. الرصيد الحي فقط عند «حساب التصفية» (`getCalcVacValue`) |
 | أيام الإجازة / تاريخ الانتهاء (`vacationdays` `enddate`) | `vacationdays` و`enddate` محفوظان في الرأس؛ أو يُحسبان محلياً (النهاية − البداية + 1) | `vacationdays` / `enddate` | فتح التعديل أو إدخال المستخدم. عند «حساب التصفية» يُضبط `vacationdays` من `CalcVacValue` بحيث لا يتجاوز المتاح |
 | بدل الإجازة (`vacationallowvalue`) | نفس `CalcVacValue` ثم حساب فرونت: `(monthsalary / 30) * vacationdays` إن كان المتاح > 0 | `monthsalary` من الـ API؛ الناتج يُحفظ على الرأس | «حساب التصفية». في وضع التعديل يُعرض المحفوظ حتى يُضغط الحساب |
 | قيمة التذكرة (`flightvalue`) — للعرض فقط ولا تدخل الإجمالي | `GET {HR}EOServiceTrxH/GetTicket_Loan_Amount?empid=&eostypeid=&eosdate=` ← `GetTicketAndAdvanceValuesAsync` | `ticketvalue` (من `EOServiceBalances` حسب نوع التذكرة) | «حساب التصفية» (`getTicketLoansData`)؛ وفي التعديل من `GetById` |

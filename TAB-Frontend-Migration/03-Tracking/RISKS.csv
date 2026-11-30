@@ -1,0 +1,51 @@
+﻿ID,Risk,Severity,Mitigation,Owner,Status,Evidence
+1,Direct cross-module imports,Critical,"AST graph, public contracts",TBD,Open,Pending verification
+2,Duplicate auth,Critical,One OAuth owner,TBD,Open,Pending verification
+3,Duplicate session,Critical,Shared injector and token identity,TBD,Open,Pending verification
+4,Tenant context mismatch,Critical,Central context and isolation tests,TBD,Open,Pending verification
+5,Branch context mismatch,Critical,Readiness and header tests,TBD,Open,Pending verification
+6,Pay slip mismatch,Critical,Shared session,TBD,Open,Pending verification
+7,Interceptor order,Critical,"Register once, preserve order",TBD,Open,Pending verification
+8,Token leakage,Critical,Trusted origin allowlist,TBD,Open,Pending verification
+9,Remote tampering,Critical,Trusted CI and immutable artifacts,TBD,Open,Pending verification
+10,Angular version drift,High,Platform compatibility policy,TBD,Open,Pending verification
+11,Circular dependencies,High,Enforced boundaries,TBD,Open,Pending verification
+12,Route changes,High,Route parity tests,TBD,Open,Pending verification
+13,Dynamic menu,High,Preserve database routes,TBD,Open,Pending verification
+14,Field Dictionary,High,Preserve metadata contracts,TBD,Open,Pending verification
+15,Menu key conflicts,High,Screen context isolation,TBD,Open,Pending verification
+16,Page parameter conflicts,High,Context-aware requests,TBD,Open,Pending verification
+17,Translation collisions,High,Registry and namespace,TBD,Open,Pending verification
+18,CSS conflicts,High,Scoped styles and shared theme,TBD,Open,Pending verification
+19,Missing assets,High,Remote asset base,TBD,Open,Pending verification
+20,Environment imports,High,Typed runtime config,TBD,Open,Pending verification
+21,Browser cache,High,Versioned immutable assets,TBD,Open,Pending verification
+22,Mixed versions,High,Atomic manifest activation,TBD,Open,Pending verification
+23,Remote unavailable,High,Fallback and retry,TBD,Open,Pending verification
+24,Breaking shared packages,High,SemVer and compatibility tests,TBD,Open,Pending verification
+25,Backend breaking changes,High,Backward-compatible API,TBD,Open,Pending verification
+26,AG Grid license,High,Controlled initialization,TBD,Open,Pending verification
+27,Stimulsoft compatibility,High,Report integration tests,TBD,Open,Pending verification
+28,Duplicate SignalR,Medium,Connection ownership,TBD,Open,Pending verification
+29,Duplicate notifications,Medium,Central service,TBD,Open,Pending verification
+30,Global event conflicts,High,Typed scoped events,TBD,Open,Pending verification
+31,Memory leaks,Medium,Lifecycle cleanup,TBD,Open,Pending verification
+32,Heavy duplicate libraries,Medium,Selective sharing,TBD,Open,Pending verification
+33,Large initial bundle,High,Lazy loading and budgets,TBD,Open,Pending verification
+34,Deep linking,High,Shell SPA fallback,TBD,Open,Pending verification
+35,OAuth callback,Critical,Single callback owner,TBD,Open,Pending verification
+36,Logout,Critical,Central logout,TBD,Open,Pending verification
+37,Multiple tabs,High,Cross-tab synchronization,TBD,Open,Pending verification
+38,Unsaved data,High,Preserve guards,TBD,Open,Pending verification
+39,Package permissions,High,Scoped CI credentials,TBD,Open,Pending verification
+40,Workflow conflicts,High,Central infrastructure source,TBD,Open,Pending verification
+41,Local setup,Medium,Local remote overrides,TBD,Open,Pending verification
+42,Rollback failure,High,Retain artifacts and API compatibility,TBD,Open,Pending verification
+43,Registry availability,Medium,Lockfiles and availability plan,TBD,Open,Pending verification
+44,Version drift,High,Automated update PRs,TBD,Open,Pending verification
+45,Standalone distribution,Medium,Host adapter,TBD,Open,Pending verification
+46,Supply chain,High,Dependency scanning and trusted builds,TBD,Open,Pending verification
+47,Remote authorization,Critical,Backend enforcement,TBD,Open,Pending verification
+48,Non-idempotent retry,High,Review retry policy,TBD,Open,Pending verification
+49,Bootstrap failure,High,Initialization recovery,TBD,Open,Pending verification
+50,Legacy regression,Critical,Feature flags and baseline tests,TBD,Open,Pending verification
