@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAB ERP — Micro-Frontends (Module Federation) in a Monorepo</title>
+<style>
+  :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --brand:#1d4ed8; --soft:#eff6ff; --warn:#fff7ed; --ok:#ecfdf5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", Tahoma, Arial, sans-serif; color:var(--ink); background:#f8fafc; line-height:1.75; }
+  header.hero { background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; padding:36px 24px; }
+  header.hero .kicker { opacity:.85; font-size:15px; }
+  header.hero h1 { margin:8px 0 6px; font-size:30px; line-height:1.35; direction:ltr; text-align:right; }
+  header.hero p { margin:4px 0; font-size:17px; }
+  main { max-width:1100px; margin:0 auto; padding:20px 18px 60px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin:18px 0; }
+  h2 { margin:0 0 12px; font-size:22px; color:#1e3a8a; border-bottom:2px solid var(--soft); padding-bottom:6px; }
+  h3 { margin:14px 0 6px; font-size:18px; }
+  code, .ltr { direction:ltr; unicode-bidi:embed; font-family:Consolas, "Courier New", monospace; }
+  code { background:#f1f5f9; padding:1px 6px; border-radius:5px; font-size:14px; }
+  .terms { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:10px; }
+  .term { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fafafa; }
+  .term b { display:block; direction:ltr; text-align:right; color:var(--brand); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px){ .grid2 { grid-template-columns:1fr; } }
+  .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card.old { background:var(--warn); } .card.new { background:var(--ok); }
+  .card h3 { margin-top:0; }
+  .mermaid { direction:ltr; text-align:center; margin:10px 0; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:right; vertical-align:top; }
+  th { background:#f1f5f9; }
+  .note { background:var(--soft); border-right:4px solid var(--brand); padding:8px 12px; border-radius:6px; }
+  details { border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  .small { color:var(--muted); font-size:14px; }
+  ul { padding-right:22px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="kicker">TAB ERP — Front-end architecture (POC)</div>
+  <h1>Micro-Frontends architecture using Module Federation<br>(Native Federation for Angular) in a Monorepo<br>(pnpm workspaces + Nx)</h1>
+  <p>بالعربي: واجهة أمامية مقسّمة إلى <b>Shell</b> واحد + <b>Remote</b> لكل نظام، وكل نظام له build و publish مستقل، وكل الكود في <b>Monorepo</b> واحد.</p>
+</header>
+
+<main>
+
+<section>
+  <h2>1) الاسم القياسي والمصطلحات</h2>
+  <p>
+    هذه الطريقة <b>ليست اختراعاً خاصاً بنا</b>. هي نمط معروف في الصناعة اسمه <b>Micro-Frontends</b>، ويتم تنفيذه غالباً بتقنية
+    <b>Module Federation</b> (ظهرت في Webpack 5). في Angular نستخدم المكتبة
+    <code>@angular-architects/native-federation</code> (تعتمد على ES modules و import maps بدل Webpack).
+    والمشروع كله في <b>Monorepo</b> واحد يُدار بـ <code>pnpm workspaces</code> و <code>Nx</code>.
+  </p>
+  <div class="terms">
+    <div class="term"><b>Host / Shell</b>التطبيق الإطار: تسجيل الدخول، القائمة، التوب بار، ويحمّل الأنظمة.</div>
+    <div class="term"><b>Remotes</b>أنظمة الأعمال: POS، Secretary، Real-estate. كل نظام تطبيق Angular منفصل.</div>
+    <div class="term"><b>Shared singletons</b>مكتبات مشتركة بنسخة واحدة في المتصفح (Angular، Material، translate، rxjs، <code>@tab/platform</code>).</div>
+    <div class="term"><b>Independent deployment</b>نشر نظام واحد بدون إعادة build أو نشر لباقي الأنظمة.</div>
+    <div class="term"><b>Manifest-based versioning</b>ملف <code>federation.manifest.json</code> يحدد أي نسخة من كل remote يستخدمها الـ Shell.</div>
+  </div>
+</section>
+
+<section>
+  <h2>2) الطريقة القديمة مقابل الطريقة الجديدة</h2>
+  <div class="grid2">
+    <div class="card old">
+      <h3>قديماً: تطبيق واحد كبير</h3>
+      <ul>
+        <li>كل الأنظمة (POS، HR، Inventory…) داخل تطبيق Angular واحد.</li>
+        <li><b>Build واحد</b> لكل التطبيق، و<b>Publish واحد</b> لكل الأنظمة معاً.</li>
+        <li>تعديل صغير في POS = إعادة build ونشر لكل شيء.</li>
+      </ul>
+    </div>
+    <div class="card new">
+      <h3>الجديد: Shell + Remote لكل نظام</h3>
+      <ul>
+        <li>Shell خفيف (shell-lite) يحتوي الإطار فقط.</li>
+        <li>كل نظام Remote له <b>build و publish مستقل</b> ونسخ خاصة به.</li>
+        <li>تعديل في POS = build ونشر POS فقط، والـ Shell يحمّله وقت التشغيل.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3) الرسم 1 — المعمارية في المتصفح</h2>
+  <div class="mermaid">
+flowchart TB
+  B["Browser"] --> S["Shell (shell-lite)<br/>login · menu · toolbar"]
+  S --> M["federation.manifest.json<br/>remote → remoteEntry URL"]
+  M --> P["Remote: POS"]
+  M --> C["Remote: Secretary"]
+  M --> R["Remote: Real-estate"]
+  S -. "runtime singleton" .-> PL["@tab/platform<br/>+ Angular · Material · translate · rxjs"]
+  P -. "uses Shell copy" .-> PL
+  C -. "uses Shell copy" .-> PL
+  R -. "uses Shell copy" .-> PL
+  P --- UI1["@tab/ui · @tab/api-* (bundled in POS)"]
+  C --- UI2["@tab/ui · @tab/api-* (bundled in Secretary)"]
+  R --- UI3["@tab/ui · @tab/api-* (bundled in Real-estate)"]
+  </div>
+  <p class="small">الـ Shell يقرأ الـ manifest عند بدء التشغيل، ويحمّل كل remote من الرابط الموجود فيه (ملف <code>remoteEntry.json</code>).</p>
+</section>
+
+<section>
+  <h2>4) الرسم 2 — هيكل الريبو (Monorepo)</h2>
+  <div class="mermaid">
+flowchart LR
+  ROOT["POC-B-Monorepo"] --> APPS["apps/"]
+  ROOT --> LIBS["libs/"]
+  APPS --> A1["shell-lite<br/>(Shell)"]
+  APPS --> A2["pos<br/>(remote)"]
+  APPS --> A3["secretary<br/>(remote)"]
+  APPS --> A4["real-estate<br/>(remote)"]
+  APPS --> A5["shell<br/>(legacy, للمقارنة)"]
+  LIBS --> L1["platform<br/>runtime singleton"]
+  LIBS --> L2["ui<br/>build-time"]
+  LIBS --> L3["api/<br/>admin · pos · inventory · hr"]
+  LIBS --> L4["export<br/>build-time (جديد)"]
+  </div>
+</section>
+
+<section>
+  <h2>5) الرسم 3 — وضع التطوير المحلي (Local dev mode)</h2>
+  <p>المطور يشغّل <b>نظامه فقط</b> محلياً، وباقي الأنظمة والـ Shell تأتي جاهزة من الـ releases المنشورة. لا حاجة لتشغيل كل شيء.</p>
+  <div class="mermaid">
+flowchart LR
+  DEV["Developer: pnpm dev:secretary"] --> SH["localhost:4200<br/>Shell-lite (prebuilt release)"]
+  DEV --> SEC["localhost:4204<br/>Secretary (local ng serve, live edit)"]
+  DEV --> REL["localhost:4301<br/>releases/ (POS, Real-estate released)"]
+  SH -- "manifest (in memory)" --> SEC
+  SH -- "manifest (in memory)" --> REL
+  end
+  <table>
+    <tr><th>الأمر</th><th>النتيجة</th></tr>
+    <tr><td><code>pnpm dev:secretary</code></td><td>Secretary محلي (4204) + Shell منشور + باقي الأنظمة من releases (4301)</td></tr>
+    <tr><td><code>pnpm dev:pos</code></td><td>POS محلي (4201) + الباقي منشور</td></tr>
+    <tr><td><code>pnpm dev:real-estate</code></td><td>Real-estate محلي (4203) + الباقي منشور</td></tr>
+    <tr><td><code>pnpm dev:shell</code></td><td>Shell-lite محلي (<code>ng serve</code> على 4205 خلف 4200) + كل الأنظمة منشورة</td></tr>
+  </table>
+  <p class="small">الـ manifest في وضع التطوير يكون في ذاكرة العملية فقط، ولا يغيّر ملفات النشر.</p>
+</section>
+
+<section>
+  <h2>6) الرسم 4 — النشر لكل نظام والرجوع (Rollback)</h2>
+  <div class="mermaid">
+flowchart LR
+  SRC["Source<br/>(apps/pos)"] --> BUILD["Build<br/>ng build pos"]
+  BUILD --> REL["Release (immutable)<br/>releases/pos/1.0.8/"]
+  REL --> SW["Manifest switch<br/>pos → 1.0.8"]
+  SW --> LIVE["Shell loads POS 1.0.8"]
+  SW -. "rollback: manifest → 1.0.7" .-> OLD["releases/pos/1.0.7/<br/>(kept)"]
+  end
+  <ul>
+    <li>كل release مجلد بنسخته، <b>لا يُكتب فوقه</b> (immutable).</li>
+    <li>النشر = تغيير الرابط في الـ manifest إلى نسخة موجودة.</li>
+    <li>الرجوع = إعادة الرابط إلى النسخة السابقة (بدون build جديد).</li>
+    <li>أدوات المرحلة 2 (<code>release.js</code> v2، <code>release:plan</code>) تفحص التوافق قبل التفعيل. <b>لم تُختبر بعد من البداية للنهاية.</b></li>
+  </ul>
+</section>
+
+<section>
+  <h2>7) المكتبات المشتركة: نوعان</h2>
+  <table>
+    <tr><th>النوع</th><th>المكتبات</th><th>متى يصل التغيير للأنظمة؟</th></tr>
+    <tr>
+      <td><b>Runtime singleton</b><br/>(نسخة واحدة من الـ Shell)</td>
+      <td><code>@tab/platform</code>، Angular، <code>@angular/material</code>، <code>@ngx-translate/core</code>، rxjs</td>
+      <td>تغييرها = إعادة build ونشر <b>الـ Shell</b>، ويؤثر على <b>كل الأنظمة</b> معاً.</td>
+    </tr>
+    <tr>
+      <td><b>Build-time</b><br/>(تُدمج داخل كل remote)</td>
+      <td><code>@tab/ui</code>، <code>@tab/api-*</code>، <code>@tab/export</code></td>
+      <td>تغييرها يصل فقط للنظام الذي أُعيد <b>build ونشره</b>. كل remote قد يحمل مراجعة مختلفة.</td>
+    </tr>
+  </table>
+  <p class="note">مثال من الـ POC: Real-estate 1.0.1 يحمل <code>ui-1</code>، بينما POS 1.0.7 و Secretary 1.0.0 يحملان <code>ui-2</code> — في نفس الصفحة.</p>
+</section>
+
+<section>
+  <h2>8) الـ APIs والـ Login</h2>
+  <div class="mermaid">
+flowchart TB
+  S["Shell<br/>login (OIDC) · token · branch"] --> PL["@tab/platform<br/>services shared at runtime"]
+  P["POS remote"] --> AP1["@tab/api-pos · @tab/api-inventory · @tab/api-admin"]
+  C["Secretary remote"] --> AP2["Secretary / admin API URLs"]
+  R["Real-estate remote"] --> AP3["Real-estate / admin API URLs"]
+  P -. "token · branch" .-> PL
+  C -. "token · branch" .-> PL
+  R -. "token · branch" .-> PL
+  AP1 --> BE["Backend APIs (unchanged)"]
+  AP2 --> BE
+  AP3 --> BE
+  end
+  <ul>
+    <li>كل نظام يستدعي الـ backend الخاص به عبر مكتبات <code>@tab/api-*</code> أو عناوين الـ environment.</li>
+    <li>تسجيل الدخول والـ token والفرع (branch) تأتي <b>مرة واحدة من الـ Shell</b> عبر <code>@tab/platform</code>، والأنظمة تستخدمها.</li>
+    <li><b>لا يوجد أي تغيير في الـ backends.</b></li>
+  </ul>
+</section>
+
+<section>
+  <h2>9) أرقام مقاسة في المرحلة 1</h2>
+  <table>
+    <tr><th></th><th>Shell القديم</th><th>shell-lite</th></tr>
+    <tr><td>حجم الـ release</td><td>100.7 MB</td><td>47.2 MB</td></tr>
+    <tr><td>زمن الـ prod build</td><td>حوالي 290 ثانية</td><td>71 ثانية</td></tr>
+  </table>
+  <p class="small">المصدر: <code>docs/measurements.csv</code>. لا توجد قياسات أخرى معروضة هنا.</p>
+</section>
+
+<section>
+  <h2>10) الفوائد والتحديات</h2>
+  <div class="grid2">
+    <div class="card new">
+      <h3>الفوائد</h3>
+      <ul>
+        <li>نشر نظام واحد بدون إعادة نشر الباقي.</li>
+        <li>Shell أخف، و build أسرع للـ Shell.</li>
+        <li>تطوير محلي لنظام واحد فقط.</li>
+        <li>رجوع سريع بتغيير الـ manifest.</li>
+      </ul>
+    </div>
+    <div class="card old">
+      <h3>التحديات (بصراحة)</h3>
+      <ul>
+        <li>الـ Shell <b>مشترك</b> بين كل الأنظمة: تغيير فيه يؤثر على الجميع.</li>
+        <li>نسخ المكتبات المشتركة (Angular وغيرها، و<code>@tab/platform</code>) يجب أن تبقى <b>متوافقة</b> بين الـ Shell والـ remotes.</li>
+        <li>نحتاج إدارة نسخ و manifest وفحص توافق قبل النشر.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>11) أسئلة متوقعة (FAQ)</h2>
+  <details open>
+    <summary>متى يصل تغيير في الـ Shell إلى نظام معيّن؟</summary>
+    <p>عند نشر Shell جديد و<b>تحديث الصفحة</b>. التابات المفتوحة تظل على الـ Shell الذي بدأَت به حتى يتم تحديثها. لا يحتاج النظام (remote) إلى build جديد إلا إذا كان التغيير في عقد <code>@tab/platform</code> (export جديد أو محذوف).</p>
+  </details>
+  <details open>
+    <summary>لماذا لا يمكن أن يستخدم POS و Secretary نسخ Shell مختلفة في نفس المتصفح؟</summary>
+    <p>لأن الصفحة الواحدة فيها Shell واحد فقط، وهو الذي يحمّل كل الـ remotes. والمكتبات المشتركة (<code>@tab/platform</code>، Angular…) <b>singleton</b>: نسخة واحدة فقط تعمل في الصفحة، وهي نسخة الـ Shell. لذلك كل الأنظمة داخل نفس الصفحة ترى نفس الـ Shell ونفس النسخة المشتركة.</p>
+  </details>
+</section>
+
+</main>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral', flowchart: { useMaxWidth: true } });
+</script>
+</body>
+</html>
