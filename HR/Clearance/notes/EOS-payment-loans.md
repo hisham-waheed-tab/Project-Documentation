@@ -2,6 +2,16 @@
 
 تاريخ التعديل: 26 نوفمبر 2026 (توقيت أفريقيا/القاهرة).
 
+## إصلاح تكرار الأقساط في نفس الشهر (2026-12-06، توقيت أفريقيا/القاهرة)
+
+حساب التصفية (EOSCalc) كان قد يفشل بخطأ 23505 على الفهرس الفريد `IX_FinalData_tenantid_branchid_empid_month_year` عندما يكون للموظف قسطان في نفس الشهر. السبب: في `calc_loan_installments_to_finaldata` كان `SELECT DISTINCT` يشمل `gen_random_uuid()` فلا يُزال التكرار.
+
+الإصلاح: يُطبَّق DISTINCT على (tenantid, branchid, slipid, empid) أولاً، ويُولَّد المعرّف خارج المجموعة، مع `ON CONFLICT DO NOTHING` كاحتياط. بقية الإجراء كما هي.
+
+- هجرة: `src\TABMS.HR.EntityFrameworkCore\Migrations\HRModule\20261206180000_Fix_LoanInstallments_FinalData_Distinct.cs`
+- نُشر الإجراء أيضاً في `sync_loan_installments_to_finaldata.sql` و`EntityFrameworkCoreHRDbSchemaMigrator.cs`.
+- طُبِّقت الهجرة على Dev-TABMS.HR فقط.
+
 ## ماذا تغيّر
 1. صرف التصفية (EosPayment) ينشئ سند SalaryPayment مباشرة بمبلغ: بدل الإجازة + الصافي، ناقص القروض المتبقية إذا كان خيار الخصم مفعّلاً. الشهر/السنة من تاريخ التصفية (StartDate)، وليس من الشهر المفتوح أو جاهزية المرتب (لم نعد نستخدم GenerateFromReadiness لهذا المسار).
 2. خيار DeductLoans على نوع التصفية (افتراضي: true إذا لم تكن إجازة، false لأنواع الإجازة) وعلى الحركة (يُنسخ من النوع عند الإنشاء ويمكن تعديله من شاشة الحساب).
@@ -10,6 +20,7 @@
 
 ## ملفات SQL / الهجرة
 - هجرة EF (لم تُطبَّق): `src\TABMS.HR.EntityFrameworkCore\Migrations\HRModule\20261126140000_Add_EOS_DeductLoans.cs`
+- هجرة إصلاح تكرار الأقساط (2026-12-06، طُبِّقت على الديف): `src\TABMS.HR.EntityFrameworkCore\Migrations\HRModule\20261206180000_Fix_LoanInstallments_FinalData_Distinct.cs`
 - ملف SQL يدوي مكافئ: `docs\Backend-Docs\custom-concepts\20261126_EOS_DeductLoans_and_LoanSkipZeroDays.sql`
 - نُسخ الإجراء أيضاً في EntityFrameworkCoreHRDbSchemaMigrator حتى لا يعيد MigrateAsync النسخة القديمة.
 

@@ -161,3 +161,16 @@ trxH.Reviewed = _currentEntity.Reviewed; trxH.Posted = _currentEntity.Posted;
 - **حد أيام الإجازة:** `FORM:80-82` بيحط `max(vacationaccrued)` = `CurrentBalance` = 0، فتظهر «يجب ألا يزيد عن 0».
 
 **المقترح:** نتأكد من الداتا قبل أي كود: `RecruitingStartDate` للموظف، وصفوف `PayContractFYear` لسنة 2026، وعناصر نوع التصفية، و`VacationDefId`، ورصيد `VacEmpBalance`. كود (اختياري): رسالة واضحة بدل الأصفار لما الراتب = 0 أو مفيش رصيد.
+
+---
+
+## 8) إصلاحات 2026-12-06 (من أخطاء الـ dev) — متطبقة في الكود، لسه مش متجربة (من غير build)
+| # | الخطأ | السبب | الإصلاح |
+|---|---|---|---|
+| 1 | `CalcEOService`/`CalcVacValue`/`GetTicket_Loan_Amount`/`GetSalariesOwed` ترجع 400 | الفرونت بيبعت `eosdate` كـ Date خام والـ `DateTimeModelBinder` بيقبل `yyyy-MM-dd` بس | `eo-service-trx-h.service.ts`: دالة `dateOnly()` وتتستخدم في الـ 4 روابط |
+| 2 | `EOServiceTypePolicy/Update` يرجع 200 من غير تغيير | الـ DTO من غير `Id` فالجريد بيبعت `Guid.Empty`، والـ Update/GetById/Delete على `Code` (مش unique) | الـ DTOs بقت `EntityDto<Guid>`؛ `GetById(Guid id)` و`Update` (بـ `dto.Id`) و`Delete(Guid id)`؛ في الفرونت `update` بيحوّل الـ id الفاضي لـ Create وتم حذف `delete(code)` فبقى `Delete?id=` |
+| 3 | `CloseMonth` يرجع 500 | صفوف مكررة في `PayContractFYear` (contractfid + contractyear) فـ `ToDictionary` بيرمي استثناء عند توليد 2027 | `PayContractFYearService.GeneratePayContractFYearForBranchSlipAsync` (سطر 284): `GroupBy(...).ToDictionary(g => g.Key, g => g.First())` |
+
+- الصفوف المكررة (10 أزواج لسنة 2026 على الـ dev) لسه موجودة ومتحذفتش، ومفيش unique index. القرار فيهم لاحقاً.
+- نفس سطر `ToDictionary` موجود في `RefreshPayContractFYearByContractH` (سطر 147) ومتعدلش.
+- لسه: 23505 في `EOSCalc` (إجراء `calc_loan_installments_to_finaldata`: DISTINCT على (tenant, branch, slip, emp) + توليد الـ UUID برة + `ON CONFLICT DO NOTHING`) — محتاج migration.
