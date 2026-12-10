@@ -1,9 +1,9 @@
 # TABMS-Front-Micro: Handoff
 
 آخر تحديث: 10 ديسمبر 2026 (بعد تعديل Promote Source للـ push المباشر).
-- `development` = `d026506`، `staging` = `2c7ace9`، `main` = `9d4f8ed`. الـ branches القديمة (`promote/*` و `experiment/shared-runtime-libraries`) اتمسحت.
+- `development` = `66b0203`، `staging` = `c3249df`، `main` = `5ea1bb6`. الـ branches القديمة (`promote/*` و `experiment/shared-runtime-libraries`) اتمسحت.
 - الفروق بين البرانشات (غير ملفات الـ ledger في `.promotion/`): development فيها Promote Source الجديد (push مباشر) وعلامات التست بتاعة POS و Secretary؛ staging فيها علامة تست POS بس؛ main من غير علامات. ملفات الـ workflows في staging و main لسه بالنسخة القديمة، علشان كده Promote Source يتشغّل من development.
-- المتنشر: dev = shell + legacy `969ff4f`، pos + secretary `417079c` (علامات تست)؛ staging = POS `2c7ace9` (علامة تست POS)، shell + legacy + secretary `0db6ae2`؛ prod = shell + pos + secretary `9d4f8ed` (legacy لسه مش على prod: اتشغّل Build & Publish لـ legacy على main وفشل في خطوة الـ build لأن الـ runner اتوقف).
+- المتنشر: dev = shell + legacy `969ff4f`، pos + secretary `417079c` (علامات تست)؛ staging = POS `2c7ace9` (علامة تست POS)، shell + legacy + secretary `0db6ae2`؛ prod = shell + pos + secretary `9d4f8ed` (legacy على prod: `1.0.0-5ea1bb6`، Build & Publish legacy على main نجح 10 ديسمبر 18:43 بتوقيت القاهرة بعد إضافة swap ‏10G للـ legacy build؛ الـ heap بتاع legacy اتقلل لـ 5632).
 
 ## المشروع في سطور
 - الريبو: `D:\Projects\Tab-MS\TABMS-Front-Micro`، والـ remote: `TAB-ERP/TABMS-Front-Micro`.
@@ -42,7 +42,7 @@
    - **`dry_run` اختياري وافتراضيًا `false`**: لو اتعلّم، بيعرض الخطة وملخص الـ diff في job summary ومش بيعمل push.
    - **شغّله من `development`** (Use workflow from = development)، علشان يستخدم آخر نسخة من الـ workflow.
    - موافقة اختيارية لـ main: لو اتعمل GitHub Environment اسمه `promote-main` وفيه required reviewers، الـ promotion الحقيقي لـ main هيستنى الموافقة (الـ preview مش بيستنى).
-   - **ملفات `.github/workflows` مش بتتنقل بالـ promotion (حتى مع all)، وده مقصود**: الـ GITHUB_TOKEN ممنوع يعدل workflows، والـ workflows بتتحكم في النشر للبيئات فلازم تتراجع من إنسان. بتظهر في الـ job summary تحت "Workflow files left out". انقلها يدوي: `git checkout -b wf origin/staging && git checkout origin/development -- .github/workflows && commit && push` ثم PR لـ staging (ونفس الكلام لـ main). مافيش حاجة بتتنشر غلط لأن الـ workflow القديم بيفضل شغال لحد ما الـ PR ده يتعمل merge.
+   - **ملفات `.github/workflows` مش بتتنقل بالـ promotion (حتى مع all)، وده مقصود**: الـ GITHUB_TOKEN ممنوع يعدل workflows، والـ workflows بتتحكم في النشر للبيئات فلازم تتراجع من إنسان. بتظهر في الـ job summary تحت "Workflow files left out". **ملاحظة: أي تعديل في ملفات الـ workflows لازم يتعمل commit يدوي على البرانشات الثلاثة (development و staging و main) بنفس التغيير.**
 3. **Rollback**: من برانش البيئة، `app@folder` واحد أو أكتر؛ الحارس بيمنع مجموعة مش متوافقة (مثلًا shell قديم لوحده).
 
 ## قواعد affected-apps
