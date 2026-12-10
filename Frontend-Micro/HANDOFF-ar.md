@@ -1,9 +1,9 @@
 # TABMS-Front-Micro: Handoff
 
-آخر تحديث: 10 ديسمبر 2026 (بعد جولة التحقق النهائية).
-- `development` = `6bbeabd`، `staging` = `414e203`، `main` = `e596995`، `experiment/shared-runtime-libraries` = `97d523c`.
-- الكود في الثلاث برانشات واحد؛ الفرق الوحيد إن staging فيه `.promotion/from-development.json` (سجل الـ promotion).
-- المتنشر: dev = shell `97d523c` + legacy `5cc2e3c` + pos/secretary؛ staging = shell `05b24e5`، pos `a82069b`، secretary `6f82bfa`؛ prod = shell `e596995`، pos/secretary `2897057`.
+آخر تحديث: 10 ديسمبر 2026 (بعد تعديل Promote Source للـ push المباشر).
+- `development` = `d026506`، `staging` = `2c7ace9`، `main` = `9d4f8ed`. الـ branches القديمة (`promote/*` و `experiment/shared-runtime-libraries`) اتمسحت.
+- الفروق بين البرانشات (غير ملفات الـ ledger في `.promotion/`): development فيها Promote Source الجديد (push مباشر) وعلامات التست بتاعة POS و Secretary؛ staging فيها علامة تست POS بس؛ main من غير علامات. ملفات الـ workflows في staging و main لسه بالنسخة القديمة، علشان كده Promote Source يتشغّل من development.
+- المتنشر: dev = shell + legacy `969ff4f`، pos + secretary `417079c` (علامات تست)؛ staging = POS `2c7ace9` (علامة تست POS)، shell + legacy + secretary `0db6ae2`؛ prod = shell + pos + secretary `9d4f8ed` (legacy لسه مش على prod: اتشغّل Build & Publish لـ legacy على main وفشل في خطوة الـ build لأن الـ runner اتوقف).
 
 ## المشروع في سطور
 - الريبو: `D:\Projects\Tab-MS\TABMS-Front-Micro`، والـ remote: `TAB-ERP/TABMS-Front-Micro`.
@@ -29,7 +29,7 @@
 | فتح POS بعد البداية | 2.12 MB، 1.86 ث | 0.51 MB، ~1.5 ث | — |
 | محلي (HTTP/2، RTT 150ms) cold | 2.23 ث | 1.43 ث | — |
 
-- الـ warm أبطأ من الـ monolith لأن `remoteEntry.json` في الفولدرات المتنسخة `no-store` وملفات `/mfe/` من غير cache headers (طلب لـ Mahmoud تحت)، وكمان es-module-shims بيعالج كل module في المتصفح (معماري، ما اتغيرش).
+- الـ warm أبطأ من الـ monolith لأن `remoteEntry.json` في الفولدرات المتنسخة `no-store` وملفات `/mfe/` من غير cache headers (طلب لـ «مهندس محمود» تحت)، وكمان es-module-shims بيعالج كل module في المتصفح (معماري، ما اتغيرش).
 
 ## Workflows (ثلاثة)
 1. **Build & Publish**: push على development/staging/main → dev/staging/prod.
@@ -38,8 +38,11 @@
    - **legacy**: مش بيتنشر أوتوماتيك. لو التغيير بيأثر عليه بيتعمل build check بس (من غير نشر) والنشر بيستناه. النشر يدوي: systems = `legacy`.
    - الـ apps المبنية بتتفعل مع بعض (`micro-activate-set`).
 2. **Promote Source** (development → staging → main): نظام أو أكتر أو all، والـ libs المطلوبة أوتوماتيك، و `git apply --3way`، و ledger في `.promotion/`.
-   - الـ org مانعة إن الـ Actions تفتح PR، فالـ workflow بيعمل branch `promote/...` ويطبع compare link؛ افتح الـ PR من اللينك (أو `gh pr create --base <target> --head <branch>`) واعمله merge.
-   - **ملفات `.github/workflows` مش بتتنقل بالـ promotion (حتى مع all)، وده مقصود**: الـ GITHUB_TOKEN ممنوع يعدل workflows، والـ workflows بتتحكم في النشر للبيئات فلازم تتراجع من إنسان. بتظهر في الـ PR تحت "Workflow files left out". انقلها بـ PR يدوي: `git checkout -b wf origin/staging && git checkout origin/development -- .github/workflows && commit && push` ثم PR لـ staging (ونفس الكلام لـ main). مافيش حاجة بتتنشر غلط لأن الـ workflow القديم بيفضل شغال لحد ما الـ PR ده يتعمل merge.
+   - **push مباشر للـ target branch، من غير PR ومن غير branches `promote/...`**: الـ workflow بيعمل commit للـ promotion فوق الـ target ويعمل push له على طول. بعده بيشغّل **Build & Publish أوتوماتيك** على الـ target (`systems=auto`)، لأن push معمول بتوكن الـ workflow مش بيشغّل workflows تانية.
+   - **`dry_run` اختياري وافتراضيًا `false`**: لو اتعلّم، بيعرض الخطة وملخص الـ diff في job summary ومش بيعمل push.
+   - **شغّله من `development`** (Use workflow from = development)، علشان يستخدم آخر نسخة من الـ workflow.
+   - موافقة اختيارية لـ main: لو اتعمل GitHub Environment اسمه `promote-main` وفيه required reviewers، الـ promotion الحقيقي لـ main هيستنى الموافقة (الـ preview مش بيستنى).
+   - **ملفات `.github/workflows` مش بتتنقل بالـ promotion (حتى مع all)، وده مقصود**: الـ GITHUB_TOKEN ممنوع يعدل workflows، والـ workflows بتتحكم في النشر للبيئات فلازم تتراجع من إنسان. بتظهر في الـ job summary تحت "Workflow files left out". انقلها يدوي: `git checkout -b wf origin/staging && git checkout origin/development -- .github/workflows && commit && push` ثم PR لـ staging (ونفس الكلام لـ main). مافيش حاجة بتتنشر غلط لأن الـ workflow القديم بيفضل شغال لحد ما الـ PR ده يتعمل merge.
 3. **Rollback**: من برانش البيئة، `app@folder` واحد أو أكتر؛ الحارس بيمنع مجموعة مش متوافقة (مثلًا shell قديم لوحده).
 
 ## قواعد affected-apps
@@ -47,7 +50,7 @@
 
 ## إعدادات GitHub
 - Environments: `dev` ← development، `staging` ← staging، `prod` ← main.
-- إنشاء PR من الـ Actions: ممنوع من الـ org، وبنستخدم الـ compare link (قرار نهائي للتجربة).
+- Promote Source بيعمل push مباشر للـ target، فمش محتاج إنشاء PR من الـ Actions.
 
 ## نتائج التحقق (10 ديسمبر)
 - Legacy على dev يدوي (`1.0.0-5cc2e3c`): nginx بيقدم `/mfe/legacy/<folder>/` صح (200، content-type سليم، 404 للملف الناقص). من نفس الـ shell اتحملوا: أنظمة legacy (dashboard/application/admin) و POS و Secretary، ونسخة Angular و `@tab/platform` واحدة (بتاعة الـ shell)، ومن غير أخطاء.
@@ -66,7 +69,16 @@
   - اختبار المتصفح لكود الـ export نجح قبل كده (xlsx بالعربي، PDF فيه Amiri).
 - اتصلح: الـ update-watcher كان بيقرا `/shell/<folder>/` (404 كل دقيقة) فبانر "إصدار جديد" ماكانش هيظهر للـ shell؛ دلوقتي بيقرا `/`.
 
-## ملاحظات لـ Infrastructure (Mahmoud) — في `infra-requests-ar.md` جنب الملف ده.
+## روابط نظيفة بدون نسخة الـ Shell (10 ديسمبر)
+- المشكلة: الـ URL كان `/shell/<version>/admin/...` لأن `<base href>` بتاع الـ Shell منسّخ، والـ Router كان بيستخدمه.
+- الحل (commit `969ff4f`): `APP_BASE_HREF = '/'` في `apps/shell/src/app/app.module.ts` (الـ Router من الجذر)، و `<base href="/shell/<version>/">` فاضل للـ assets. تفاصيل وسبب التصميم: القسم 25 في `TABMS-Front-Micro-Architecture-Development-AR.html`.
+- تعديلات تابعة: `SystemRouteService.openInNewTab` بقى `window.location.origin + '/'` بدل `document.baseURI`؛ تحديد اللينك النشط في قوائم الـ Shell بـ `prepareExternalUrl()`. باقي استخدامات `baseURI`/`location.*` اتفحصت: `main.ts` (asset) فاضل، والباقي بيستخدم origin أو `serializeUrl` (مش محتاج تغيير).
+- التحقق على dev (signed-in بتوكن متحقن): URL نضيف في Shell و Legacy و POS و Secretary، و deep link مباشر و refresh شغالين، back/forward نضيفين، الـ assets والـ remotes بتتحمل من `/shell/<v>/` و `/mfe/<app>/<v>/` فقط وبدون أخطاء HTTP، ومكتبات xlsx/pdfmake مش بتتحمل من غير export. رابط التاب الجديد (نفس تعبير `openInNewTab` الجديد، اتفتح بـ `window.open`): `/admin/Companies/...` نضيف وبيفتح signed-in. الـ `redirect_uri` ما اتغيرش.
+- Rollback على dev: shell لوحده لنسخة أقدم اتمنع (الحارس)؛ رجوع للمجموعة الكاملة القديمة نجح ثم اترجعت المجموعة الجديدة. ملحوظة: الرجوع لـ shell قديم (قبل التغيير) بيرجّع الـ URLs المنسّخة لحد ما المجموعة الجديدة تتفعل تاني؛ أي rollback بين نسختين بعد التغيير ما بيغيّرش أي URL.
+- الترقية: Promote Source (all) لـ staging (PR #3) ثم main (PR #4)، ونُشرت. staging و prod: base نضيف + deep link شغال. **prod auth (`auth.tab-erp.com`) بيرفض `redirect_uri` الخاص بـ `micro.tab-erp.com`** (تسجيل ناقص، مش من الكود) — الطلب في `infra-requests-ar.md` بند 4. لذلك فحص signed-in على staging/prod لسه.
+- redirect اختياري للروابط القديمة `/shell/<v>/...`: `infra-requests-ar.md` بند 3.
+
+## ملاحظات لـ Infrastructure («مهندس محمود») — في `infra-requests-ar.md` جنب الملف ده.
 
 ## المفتوح
 - تصدير صف واحد من قائمة الصف (⋮): هل المفروض يطلع بيانات الصف؟
